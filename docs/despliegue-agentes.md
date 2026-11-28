@@ -1,118 +1,103 @@
 # Despliegue de agentes
 
-## Descripción
+## Alcance
 
-Los agentes de Wazuh recopilan los eventos de los sistemas de CoreLab y los envían al manager `10.10.20.2`. El despliegue se realizó desde el asistente **Endpoints → Deploy new agent** del dashboard.
+Los agentes Wazuh envían eventos al manager `10.10.20.2`. Los endpoints fuera de VLAN 20 llegan a él a través de OPNsense; el tráfico de eventos utiliza `1514/TCP`.
 
-## Objetivo
+## Inventario activo
 
-Registrar y configurar los endpoints de CoreLab —servidores Linux, un escritorio Windows y el firewall OPNsense— para que envíen sus eventos al SIEM y aparezcan como agentes activos.
+El inventario documentado comprende **15 agentes activos: 13 Debian, 1 Windows y 1 FreeBSD**.
 
-## Integración en la infraestructura
+| Grupo | Agente | IP | Sistema operativo | Estado |
+|---|---|---|---|---|
+| Core Services | `core-nas` | `10.10.10.2` | Debian 13 | Activo |
+| Core Services | `core-adguard` | `10.10.10.3` | Debian 12 | Activo |
+| Core Services | `core-bind9` | `10.10.10.4` | Debian 12 | Activo |
+| Core Services | `core-nginx` | `10.10.10.5` | Debian 12 | Activo |
+| Core Services | `core-vault` | `10.10.10.6` | Debian 12 | Activo |
+| Core Services | `core-nextcloud` | `10.10.10.7` | Debian 12 | Activo |
+| Core Services | `core-immich` | `10.10.10.8` | Debian 12 | Activo |
+| Core Services | `core-uptime` | `10.10.10.9` | Debian 12 | Activo |
+| Core Services | `core-grafana` | `10.10.10.10` | Debian 12 | Activo |
+| Core Services | `core-dashboard` | `10.10.10.11` | Debian 13 | Activo |
+| VPN | `vpn-wireguard` | `10.10.40.2` | Debian 12 | Activo |
+| VPN | `vpn-tailscale` | `10.10.40.3` | Debian 12 | Activo |
+| Laboratorios | `lab-victim-01` — agente 019 | `10.10.30.5` | Debian 13 | Activo |
+| Equipo Windows | `DESKTOP-RHQ7Q7DP` — agente 010 | `192.168.1.xxx` | Windows 11 Pro | Activo |
+| Firewall | OPNsense — agente 011 | `10.10.20.1` | FreeBSD 15.1 | Activo |
 
-En la última captura del laboratorio aparecen **13 agentes registrados**:
+La vista de arquitectura destaca Core Services y la VLAN 20 de Seguridad. Por legibilidad no muestra los dos agentes VPN. Kali Linux es una estación de pruebas y no tiene agente Wazuh.
 
-- Nodos Linux Debian 12/13 (`core-adguard`, `core-bind9`, `core-nginx`, `core-vault`, `core-nextcloud`, `core-immich`, `core-uptime`, `core-dashboard`, `core-nas`).
-- Un endpoint Windows 11 (`DESKTOP-RHQ7Q7DP`).
-- El firewall OPNsense (`opnsense.traore.home`, FreeBSD).
-- Dos agentes de VPN (`vpn-wireguard` y `vpn-tailscale`); este último aún sin conexión en la captura.
+![Listado anterior de agentes](../screenshots/agents/04-agentes-registrados.png)
 
-![Agentes registrados](../screenshots/agents/04-agentes-registrados.png)
+*Captura de una sesión anterior; el inventario vigente es la tabla de esta página.*
 
-*Listado de agentes con su IP, sistema operativo, versión y estado.*
+## Instalación y registro
 
-## Configuración
-
-### Despliegue desde el dashboard
+### Desde el dashboard
 
 1. Abrir **Endpoints → Deploy new agent**.
-2. Seleccionar el sistema operativo y la arquitectura del endpoint (DEB, RPM, MSI, etc.).
-3. Indicar la dirección del manager: `10.10.20.2`.
-4. Asignar un nombre de agente único y el grupo `default`.
-5. Ejecutar el comando que genera el asistente en el endpoint.
-6. Arrancar el servicio y comprobar que el agente aparece como `active`.
+2. Seleccionar el sistema operativo y la arquitectura.
+3. Indicar el manager `10.10.20.2`.
+4. Asignar un nombre único y el grupo configurado para el endpoint.
+5. Ejecutar en el endpoint el comando generado por el asistente.
+6. Iniciar el servicio y comprobar en **Endpoints** que el agente está `active`.
 
-### Linux (paquete DEB)
+### Linux (DEB)
 
-![Despliegue de agente Linux](../screenshots/agents/01-despliegue-agente-linux.png)
-
-*Asistente de despliegue para Linux con el manager `10.10.20.2` y el nombre de agente `server`.*
-
-Comando de instalación generado por el asistente:
+El ejemplo siguiente refleja el paquete usado durante el despliegue. Para cada equipo, el nombre del agente debe ser único.
 
 ```bash
 wget https://packages.wazuh.com/4.x/apt/pool/main/w/wazuh-agent/wazuh-agent_4.14.9-1_amd64.deb && \
-sudo WAZUH_MANAGER='10.10.20.2' \
-     WAZUH_AGENT_GROUP='default' \
-     WAZUH_AGENT_NAME='server' \
-     dpkg -i ./wazuh-agent_4.14.9-1_amd64.deb
-```
+WAZUH_MANAGER="10.10.20.2" WAZUH_AGENT_GROUP="default" WAZUH_AGENT_NAME="<nombre-del-agente>" \
+  dpkg -i ./wazuh-agent_4.14.9-1_amd64.deb
 
-Arranque y comprobación del servicio:
-
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable wazuh-agent
-sudo systemctl start wazuh-agent
+systemctl enable --now wazuh-agent
 systemctl status wazuh-agent
 ```
 
 ![Agente Linux activo](../screenshots/agents/03-agente-linux-activo.png)
 
-*Servicio `wazuh-agent` activo en `core-nextcloud` tras el despliegue.*
+*Captura del servicio `wazuh-agent` en `core-nextcloud`.*
 
-### Windows (paquete MSI)
+### Windows (MSI)
+
+La instalación debe apuntar al manager `10.10.20.2` y utilizar el nombre registrado para el equipo. El endpoint actual es `DESKTOP-RHQ7Q7DP` (agente 010). Las credenciales de instalación no se guardan en este repositorio.
 
 ![Despliegue de agente Windows](../screenshots/agents/02-despliegue-agente-windows.png)
 
-*Asistente de despliegue para Windows con la arquitectura MSI 32/64 bits seleccionada.*
-
-Instalación desatendida observada en el laboratorio:
-
-```powershell
-Invoke-WebRequest -Uri https://packages.wazuh.com/4.x/windows/wazuh-agent-4.14.9-1.msi -OutFile "$env:tmp/wazuh-agent.msi"
-
-Start-Process msiexec.exe -Wait -ArgumentList '/i', "$env:tmp/wazuh-agent.msi", `
-  '/q', '/l*v', "$env:tmp/wazuh-install.log", `
-  'WAZUH_MANAGER=10.10.20.2', `
-  'WAZUH_AGENT_GROUP=default', `
-  'WAZUH_AGENT_NAME=lenovo_ideapad'
-
-Start-Service WazuhSvc
-Get-Service WazuhSvc
-```
-
-> El nombre `lenovo_ideapad` se usó durante las pruebas. En el listado final el endpoint Windows aparece como `DESKTOP-RHQ7Q7DP`. Si el servicio no arranca, revisar la sección de [resolución de problemas](troubleshooting.md#windows-el-servicio-del-agente-no-arranca).
+*Captura del asistente de despliegue de Windows.*
 
 ### OPNsense (FreeBSD)
 
-El firewall se monitoriza con el agente `opnsense.traore.home` (FreeBSD 15.1, Wazuh 4.14.8). El agente se instaló como paquete de OPNsense y se habilitó en `/etc/rc.conf`:
+OPNsense se monitoriza con el agente 011 en `10.10.20.1` (FreeBSD 15.1). El agente envía los registros del firewall al manager. El archivo `/etc/rc.conf` debe contener la variable de configuración, no el comando `sysrc`:
 
 ```text
 wazuh_agent_enable="YES"
 ```
 
-Arranque del servicio:
+Para habilitar el servicio desde la consola:
 
 ```bash
+sysrc wazuh_agent_enable="YES"
 service wazuh-agent start
 ```
 
 ![Detalle del agente OPNsense](../screenshots/agents/05-detalle-agente-opnsense.png)
 
-*Detalle del agente de OPNsense: estado, versión, inventario del sistema y resumen MITRE/PCI DSS.*
-
-> La línea `sysrc wazuh_agent_enable="YES"` debe ejecutarse como comando, no escribirse dentro de `rc.conf`. Ver [resolución de problemas](troubleshooting.md#opnsense-línea-incorrecta-en-rcconf).
+*Captura anterior del agente OPNsense; para incidencias de arranque, consulta [Resolución de problemas](troubleshooting.md#opnsense-línea-incorrecta-en-rcconf).*
 
 ## Verificación
 
-- El agente debe aparecer en **Endpoints** con estado `active`.
-- El detalle del agente muestra IP, sistema operativo, versión, última conexión e inventario.
-- Si no conecta, comprobar la ruta y los puertos hacia el manager:
+- El agente aparece en **Endpoints** con estado `active`.
+- El detalle del agente muestra la dirección y el sistema operativo esperados.
+- Para comprobar el acceso al manager desde Windows:
 
 ```powershell
 Test-NetConnection 10.10.20.2 -Port 1514
 ```
+
+Si no conecta, revisar las reglas NAT y de firewall en OPNsense antes de reinstalar el agente.
 
 ## Documentación relacionada
 

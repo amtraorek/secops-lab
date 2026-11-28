@@ -1,61 +1,31 @@
 # SecOps Lab
 
-> Laboratorio personal de operaciones de seguridad — monitorización, detección y análisis de la infraestructura CoreLab.
+> Laboratorio personal de monitorización y análisis de seguridad para la infraestructura CoreLab.
 
-> **Estado:** 🟢 Activo — desarrollo continuo
+> **Estado:** 🟢 Activo
 
 ![Wazuh](https://img.shields.io/badge/Wazuh-4.14.9-3A8DDE?style=flat)
 ![Proxmox](https://img.shields.io/badge/Proxmox_VE-9.2.18-E57000?style=flat&logo=proxmox&logoColor=white)
 ![Debian](https://img.shields.io/badge/Debian-13-A81D33?style=flat&logo=debian&logoColor=white)
 ![OPNsense](https://img.shields.io/badge/OPNsense-D94F00?style=flat&logo=opnsense&logoColor=white)
-![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat&logo=linux&logoColor=black)
 
 ---
 
 ## Descripción
 
-SecOps Lab es un laboratorio personal de operaciones de seguridad diseñado para monitorizar y analizar la infraestructura de **CoreLab**. Funciona como una capa de seguridad sobre la infraestructura existente: recopila eventos, correlaciona actividad y genera alertas a partir de los sistemas monitorizados.
-
-La primera versión se centra en **Wazuh** como plataforma central de monitorización. Otros componentes —detección de red, automatización de workflows, análisis asistido mediante IA local y notificaciones— se incorporarán en fases posteriores, una vez implementados y verificados.
-
-El objetivo es construir un entorno práctico para aprender y experimentar con monitorización de seguridad, detección de amenazas, análisis de eventos y automatización de respuestas.
-
-![Vista general del dashboard de Wazuh](screenshots/dashboard/01-vision-general.png)
-
-*Vista general del dashboard: estado de los agentes y alertas de las últimas 24 horas.*
-
-<p align="center">
-  <img src="screenshots/install/01-proxmox-vm-wazuh.png" width="32%" />
-  <img src="screenshots/agents/04-agentes-registrados.png" width="32%" />
-  <img src="screenshots/network/01-nat-wazuh.png" width="32%" />
-</p>
-
-*Servidor Wazuh en Proxmox, agentes registrados y reglas NAT en OPNsense.*
+SecOps Lab es el entorno que uso para monitorizar la seguridad de CoreLab. Wazuh se ejecuta en Proxmox y recibe eventos de los agentes a través de OPNsense. Aquí documento la instalación, la red y las comprobaciones del laboratorio.
 
 ---
 
 ## Índice
 
-- [Arquitectura](#arquitectura)
 - [Infraestructura](#infraestructura)
-- [Agentes monitorizados](#agentes-monitorizados)
-- [Tecnologías](#tecnologías)
+- [Arquitectura](#arquitectura)
+- [Agentes activos](#agentes-activos)
+- [Entorno de pruebas](#entorno-de-pruebas)
+- [Capturas de Wazuh](#capturas-de-wazuh)
 - [Documentación](#documentación)
 - [Estructura del repositorio](#estructura-del-repositorio)
-- [Roadmap](#roadmap)
-- [Consideraciones de seguridad](#consideraciones-de-seguridad)
-
----
-
-## Arquitectura
-
-SecOps Lab se integra en la VLAN de seguridad de CoreLab (`10.10.20.0/24`) y recibe eventos de los endpoints a través de OPNsense. El manager centraliza la recogida de logs, la correlación de reglas y la generación de alertas.
-
-![Diagrama de arquitectura de SecOps Lab](screenshots/architecture/secops-lab-diagram-version1.png)
-
-*Arquitectura actual: VLAN 20 de seguridad, Wazuh y los 13 agentes monitorizados.*
-
-El flujo de eventos y el detalle de los componentes están documentados en [`docs/architecture.md`](docs/architecture.md).
 
 ---
 
@@ -63,53 +33,70 @@ El flujo de eventos y el detalle de los componentes están documentados en [`doc
 
 | Componente | Detalle |
 |---|---|
-| **Hipervisor** | Proxmox VE 9.2.18 (nodo `server`) |
-| **VM del SIEM** | `202` — `soc-server-wazuh` |
-| **Recursos** | 4 vCPU · 4 GB RAM · 50 GB disco |
-| **Sistema base** | Debian 13 (*trixie*) |
-| **Plataforma** | Wazuh 4.14.9 (indexer, manager y dashboard) |
-| **IP del manager** | `10.10.20.2` |
-| **Dashboard** | `https://siem.traore.home` (HTTPS/443) |
-| **Puertos de agentes** | `1514/TCP` (eventos) y `1515/TCP` (registro) |
-
-La comunicación de los agentes atraviesa OPNsense mediante reglas **Destination NAT**. Los detalles están en [`docs/network.md`](docs/network.md).
+| Router | Huawei WiFi BE3 — `192.168.1.1` |
+| Hipervisor | Proxmox VE 9.2.18, nodo `server` — `192.168.1.90` |
+| Firewall | OPNsense — WAN `192.168.1.100`, Seguridad `10.10.20.1`, FreeBSD 15.1 |
+| Servidor Wazuh | VM 202 — `10.10.20.2`, Wazuh 4.14.9 |
+| Servicios | Manager, Indexer y Dashboard |
+| Acceso al Dashboard | `https://siem.traore.home` — HTTPS/443 |
+| NAT de agentes | `1514/TCP` para eventos y `1515/TCP` para registro |
+| NAT de Kali | `3389/TCP` hacia `10.10.30.3:3389` |
 
 ---
 
-## Agentes monitorizados
+## Arquitectura
 
-Actualmente hay **13 agentes registrados**: 12 activos y `vpn-tailscale` pendiente de conexión.
+![Diagrama de arquitectura de SecOps Lab](screenshots/architecture/secops-lab-diagram-version1.png)
 
-| ID | Agente | IP | Sistema operativo | Estado |
-|---|---|---|---|---|
-| 001 | `core-adguard` | 10.10.10.3 | Debian 12 | ✅ Activo |
-| 002 | `core-bind9` | 10.10.10.4 | Debian 12 | ✅ Activo |
-| 003 | `core-nginx` | 10.10.10.5 | Debian 12 | ✅ Activo |
-| 004 | `core-vault` | 10.10.10.6 | Debian 12 | ✅ Activo |
-| 005 | `core-nextcloud` | 10.10.10.7 | Debian 12 | ✅ Activo |
-| 006 | `core-immich` | 10.10.10.8 | Debian 12 | ✅ Activo |
-| 007 | `core-uptime` | 10.10.10.9 | Debian 12 | ✅ Activo |
-| 008 | `core-dashboard` | 10.10.10.11 | Debian 13 | ✅ Activo |
-| 009 | `core-nas` | 10.10.10.2 | Debian 13 | ✅ Activo |
-| 010 | `DESKTOP-RHQ7Q7DP` | 192.168.1.77 | Windows 11 Pro | ✅ Activo |
-| 011 | `opnsense.traore.home` | 10.10.20.1 | FreeBSD 15.1 | ✅ Activo |
-| 012 | `vpn-wireguard` | 10.10.40.2 | Debian 12 | ✅ Activo |
-| 013 | `vpn-tailscale` | any | — | ⚠️ Nunca conectado |
+> **Versión 1 · 18/11/2026**  
+> Diagrama rediseñado el 29/11/2026.
 
-La instalación y el registro de cada tipo de agente se documentan en [`docs/despliegue-agentes.md`](docs/despliegue-agentes.md).
+Wazuh está en la VLAN 20 de Seguridad. Los agentes de Core Services y `lab-victim-01` envían eventos al Manager por `1514/TCP` a través de OPNsense. El agente del firewall también envía sus propios registros. Más detalle en [Arquitectura](docs/architecture.md) y [Red y conectividad](docs/network.md).
 
 ---
 
-## Tecnologías
+## Agentes activos
 
-| Tecnología | Versión | Función |
-|---|---|---|
-| **Wazuh** | 4.14.9 | SIEM: recogida de eventos, correlación, alertas, FIM, SCA y detección de vulnerabilidades |
-| **Proxmox VE** | 9.2.18 | Virtualización del servidor de monitorización |
-| **Debian** | 13 (*trixie*) | Sistema operativo del servidor Wazuh |
-| **OPNsense** | — | Firewall, router inter-VLAN y NAT de los puertos de agentes |
-| **FreeBSD** | 15.1 | Sistema operativo del firewall monitorizado |
-| **Windows 11 Pro** | 10.0.26300.9711 | Endpoint de escritorio monitorizado |
+Hay **15 agentes activos: 13 Debian, 1 Windows y 1 FreeBSD**.
+
+| Grupo | Agente | IP | Sistema |
+|---|---|---|---|
+| Core Services | `core-nas` | `10.10.10.2` | Debian 13 |
+| Core Services | `core-adguard` | `10.10.10.3` | Debian 12 |
+| Core Services | `core-bind9` | `10.10.10.4` | Debian 12 |
+| Core Services | `core-nginx` | `10.10.10.5` | Debian 12 |
+| Core Services | `core-vault` | `10.10.10.6` | Debian 12 |
+| Core Services | `core-nextcloud` | `10.10.10.7` | Debian 12 |
+| Core Services | `core-immich` | `10.10.10.8` | Debian 12 |
+| Core Services | `core-uptime` | `10.10.10.9` | Debian 12 |
+| Core Services | `core-grafana` | `10.10.10.10` | Debian 12 |
+| Core Services | `core-dashboard` | `10.10.10.11` | Debian 13 |
+| VPN | `vpn-wireguard` | `10.10.40.2` | Debian 12 |
+| VPN | `vpn-tailscale` | `10.10.40.3` | Debian 12 |
+| Laboratorios | `lab-victim-01` — agente 019 | `10.10.30.5` | Debian 13 |
+| Equipo Windows | `DESKTOP-RHQQ7DP` — agente 010 | `192.168.1.xxx` | Windows 11 Pro |
+| Firewall | OPNsense — agente 011 | `10.10.20.1` | FreeBSD 15.1 |
+
+Los dos agentes VPN figuran en el inventario. El diagrama se centra en la VLAN 20 y en el tráfico procedente de Core Services y del laboratorio.
+
+---
+
+## Entorno de pruebas
+
+En VLAN 30 están `lab-victim-01` (VM 305, Debian 13, agente 019 activo) y Kali Linux (VM 303, `10.10.30.3`), que utilizo como estación de pruebas sin agente Wazuh. OPNsense publica RDP por `3389/TCP` hacia Kali.
+
+---
+
+## Capturas de Wazuh
+
+<p align="center">
+  <img src="screenshots/dashboard/04-threat-hunting-lab-victim.png" alt="Threat Hunting de lab-victim-01" width="49%" />
+  <img src="screenshots/dashboard/05-vulnerabilidades-lab-victim.png" alt="Detección de vulnerabilidades de lab-victim-01" width="49%" />
+</p>
+
+*Alertas y detección de vulnerabilidades del agente 019 (`lab-victim-01`). Capturas del 28/11/2026.*
+
+Durante una prueba controlada de autenticación SSH en `lab-victim-01`, Wazuh registró fallos de inicio de sesión. La captura de Threat Hunting muestra esos eventos para el agente 019.
 
 ---
 
@@ -117,14 +104,15 @@ La instalación y el registro de cada tipo de agente se documentan en [`docs/des
 
 | Documento | Contenido |
 |---|---|
-| [Arquitectura de SecOps Lab](docs/architecture.md) | Componentes, flujo de eventos y alcance del laboratorio |
-| [Instalación de Wazuh](docs/installation.md) | Despliegue *todo en uno* en una VM de Proxmox |
-| [Despliegue de agentes](docs/despliegue-agentes.md) | Registro y configuración en Linux, Windows y OPNsense |
-| [Red y conectividad](docs/network.md) | Reglas NAT, puertos requeridos y comprobaciones |
-| [Dashboard y detección](docs/dashboard.md) | Overview, Discover, vulnerabilidades y SCA |
-| [Resolución de problemas](docs/troubleshooting.md) | Incidencias encontradas y soluciones aplicadas |
+| [Arquitectura](docs/architecture.md) | Diagrama, redes y recorrido de los eventos |
+| [Instalación](docs/installation.md) | Despliegue inicial de Wazuh |
+| [Despliegue de agentes](docs/despliegue-agentes.md) | Inventario actual y pasos de instalación |
+| [Red y conectividad](docs/network.md) | Reglas NAT, puertos y comprobaciones |
+| [Entorno de pruebas](docs/pentesting.md) | `lab-victim-01`, Kali y pruebas de laboratorio |
+| [Dashboard](docs/dashboard.md) | Capturas y consultas de Wazuh |
+| [Resolución de problemas](docs/troubleshooting.md) | Incidencias y comprobaciones aplicadas |
 
-Las capturas de cada fase están disponibles en [`screenshots/`](screenshots/).
+Las capturas están agrupadas por tema en [screenshots/](screenshots/). Las imágenes de sesiones anteriores se identifican como históricas cuando sus datos ya no representan la configuración activa.
 
 ---
 
@@ -138,73 +126,26 @@ secops-lab/
 │   ├── installation.md
 │   ├── despliegue-agentes.md
 │   ├── network.md
+│   ├── pentesting.md
 │   ├── dashboard.md
 │   └── troubleshooting.md
 ├── screenshots/
 │   ├── architecture/
-│   ├── install/
 │   ├── agents/
 │   ├── dashboard/
+│   ├── install/
 │   ├── network/
+│   ├── pentesting/
 │   └── troubleshooting/
-├── wazuh/
-│   └── rules/
+├── wazuh/rules/
 └── dashboards/
-    ├── grafana/
-    └── wazuh/
 ```
-
-La estructura se ampliará a medida que se incorporen reglas personalizadas, dashboards y nuevas fuentes de eventos.
-
----
-
-## Roadmap
-
-### Fase 1 — Monitorización de CoreLab
-
-- [x] Definir la arquitectura inicial
-- [x] Desplegar Wazuh en modo *todo en uno*
-- [x] Registrar agentes Linux, Windows y OPNsense
-- [x] Publicar los puertos de agentes mediante NAT en OPNsense
-- [x] Documentar la instalación, el despliegue de agentes y los dashboards
-- [ ] Configurar monitorización avanzada
-- [ ] Realizar pruebas de seguridad controladas
-- [ ] Documentar investigaciones
-
-### Fase 2 — Ampliación
-
-- [ ] Integrar Suricata (detección de red)
-- [ ] Configurar n8n (automatización de workflows)
-- [ ] Integrar Ollama (análisis asistido mediante IA local)
-- [ ] Integrar Telegram (notificaciones)
-- [ ] Ampliar fuentes de eventos y reglas de detección
-
-### Futuro
-
-La integración con otros entornos, como un laboratorio de Active Directory y sistemas Windows, se realizará en fases posteriores. Estas funcionalidades no forman parte del alcance actual de SecOps Lab.
-
----
-
-## Consideraciones de seguridad
-
-SecOps Lab monitoriza una infraestructura personal y debe mantenerse correctamente aislado.
-
-El proyecto no debe contener:
-
-- Contraseñas
-- API keys
-- Tokens
-- Credenciales
-- Información privada
-- Configuraciones sensibles
-
-Las pruebas de seguridad deben realizarse únicamente contra sistemas propios o entornos sobre los que exista autorización explícita.
 
 ---
 
 <div align="center">
 
-**Última actualización:** 18/11/2026
+**Última actualización:** 29/11/2026
 
 ---
 
@@ -212,7 +153,7 @@ Las pruebas de seguridad deben realizarse únicamente contra sistemas propios o 
 
 **Amadou Traore Keita**
 
-ASIR Student · Cloud · Cybersecurity · Systems Administration
+ASIR Student / SMR Technician · IT Infrastructure · Systems Administration
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-amtraorek-0A66C2?style=flat&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/amtraorek/) [![Email](https://img.shields.io/badge/Email-amtraorek-EA4335?style=flat&logo=gmail&logoColor=white)](mailto:amtraorek@gmail.com)
 
