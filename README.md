@@ -13,16 +13,7 @@
 
 ## Descripción
 
-SecOps Lab es mi entorno para monitorizar y revisar eventos de seguridad de CoreLab. He desplegado Wazuh en Proxmox y conectado los agentes a través de OPNsense. En este repositorio documento la configuración que está en uso y guardo capturas de las comprobaciones realizadas.
-
-La versión actual del diagrama se centra en el servidor Wazuh, la VLAN 20 de Seguridad y los sistemas que envían eventos a esa red. Mantengo en el inventario los agentes activos que no aparecen en la figura para que el dibujo siga siendo legible.
-
-<p align="center">
-  <img src="screenshots/dashboard/01-vision-general.png" width="49%" />
-  <img src="screenshots/network/01-nat-wazuh.png" width="49%" />
-</p>
-
-*Capturas de sesiones anteriores: dashboard de Wazuh y reglas NAT de los puertos de agentes.*
+SecOps Lab es el entorno que uso para monitorizar la seguridad de CoreLab. Wazuh se ejecuta en Proxmox y recibe eventos de los agentes a través de OPNsense. Aquí documento la instalación, la red y las comprobaciones del laboratorio.
 
 ---
 
@@ -32,6 +23,7 @@ La versión actual del diagrama se centra en el servidor Wazuh, la VLAN 20 de Se
 - [Arquitectura](#arquitectura)
 - [Agentes activos](#agentes-activos)
 - [Entorno de pruebas](#entorno-de-pruebas)
+- [Capturas de Wazuh](#capturas-de-wazuh)
 - [Documentación](#documentación)
 - [Estructura del repositorio](#estructura-del-repositorio)
 
@@ -50,13 +42,18 @@ La versión actual del diagrama se centra en el servidor Wazuh, la VLAN 20 de Se
 | NAT de agentes | `1514/TCP` para eventos y `1515/TCP` para registro |
 | NAT de Kali | `3389/TCP` hacia `10.10.30.3:3389` |
 
+---
+
 ## Arquitectura
 
 ![Diagrama de arquitectura de SecOps Lab](screenshots/architecture/secops-lab-diagram-version1.png)
 
-*SecOps Lab — Versión 1, 18/11/2026. La figura muestra la relación de Core Services y `lab-victim-01` con Wazuh en VLAN 20. Las VLAN 40 VPN y 100 Management no están dibujadas en esta vista.*
+> **Versión 1 · 18/11/2026**  
+> Diagrama rediseñado el 29/11/2026.
 
-El flujo principal de eventos utiliza `1514/TCP`: los agentes atraviesan OPNsense y llegan al Wazuh Manager (`10.10.20.2`). OPNsense también envía sus propios registros mediante su agente. Más detalle en [docs/architecture.md](docs/architecture.md) y [docs/network.md](docs/network.md).
+Wazuh está en la VLAN 20 de Seguridad. Los agentes de Core Services y `lab-victim-01` envían eventos al Manager por `1514/TCP` a través de OPNsense. El agente del firewall también envía sus propios registros. Más detalle en [Arquitectura](docs/architecture.md) y [Red y conectividad](docs/network.md).
+
+---
 
 ## Agentes activos
 
@@ -80,11 +77,26 @@ Hay **15 agentes activos: 13 Debian, 1 Windows y 1 FreeBSD**.
 | Equipo Windows | `DESKTOP-RHQ7Q7DP` — agente 010 | `192.168.1.xxx` | Windows 11 Pro |
 | Firewall | OPNsense — agente 011 | `10.10.20.1` | FreeBSD 15.1 |
 
-La figura se centra en Core Services y VLAN 20; los dos agentes VPN se conservan aquí en el inventario, pero no se muestran en el diagrama. La dirección del equipo Windows se deja parcialmente oculta.
+Los dos agentes VPN figuran en el inventario. El diagrama se centra en la VLAN 20 y en el tráfico procedente de Core Services y del laboratorio.
+
+---
 
 ## Entorno de pruebas
 
 En VLAN 30 están `lab-victim-01` (VM 305, Debian 13, agente 019 activo) y Kali Linux (VM 303, `10.10.30.3`), que utilizo como estación de pruebas sin agente Wazuh. OPNsense publica RDP por `3389/TCP` hacia Kali. Las capturas de Metasploitable 2 se mantienen en la documentación como registro de una configuración anterior.
+
+---
+
+## Capturas de Wazuh
+
+<p align="center">
+  <img src="screenshots/dashboard/04-threat-hunting-lab-victim.png" alt="Threat Hunting de lab-victim-01" width="49%" />
+  <img src="screenshots/dashboard/05-vulnerabilidades-lab-victim.png" alt="Detección de vulnerabilidades de lab-victim-01" width="49%" />
+</p>
+
+*Alertas y detección de vulnerabilidades del agente 019 (`lab-victim-01`). Capturas del 28/11/2026.*
+
+---
 
 ## Documentación
 
@@ -99,6 +111,8 @@ En VLAN 30 están `lab-victim-01` (VM 305, Debian 13, agente 019 activo) y Kali 
 | [Resolución de problemas](docs/troubleshooting.md) | Incidencias y comprobaciones aplicadas |
 
 Las capturas están agrupadas por tema en [screenshots/](screenshots/). Las imágenes de sesiones anteriores se identifican como históricas cuando sus datos ya no representan la configuración activa.
+
+---
 
 ## Estructura del repositorio
 
@@ -127,11 +141,18 @@ secops-lab/
 
 ---
 
-*Última actualización: 29/11/2026*
+<div align="center">
 
-### Autor
+**Última actualización:** 29/11/2026
 
-**Amadou Traore Keita**  
+---
+
+### Author
+
+**Amadou Traore Keita**
+
 ASIR Student / SMR Technician · IT Infrastructure · Systems Administration
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-amtraorek-0A66C2?style=flat&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/amtraorek/) [![Email](https://img.shields.io/badge/Email-amtraorek-EA4335?style=flat&logo=gmail&logoColor=white)](mailto:amtraorek@gmail.com)
+
+</div>
