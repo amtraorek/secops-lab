@@ -74,7 +74,7 @@ Hay **15 agentes activos: 13 Debian, 1 Windows y 1 FreeBSD**.
 | VPN | `vpn-wireguard` | `10.10.40.2` | Debian 12 |
 | VPN | `vpn-tailscale` | `10.10.40.3` | Debian 12 |
 | Laboratorios | `lab-victim-01` — agente 019 | `10.10.30.5` | Debian 13 |
-| Equipo Windows | `DESKTOP-RHQ7Q7DP` — agente 010 | `192.168.1.xxx` | Windows 11 Pro |
+| Equipo Windows | `DESKTOP-RHQQ7DP` — agente 010 | `192.168.1.xxx` | Windows 11 Pro |
 | Firewall | OPNsense — agente 011 | `10.10.20.1` | FreeBSD 15.1 |
 
 Los dos agentes VPN figuran en el inventario. El diagrama se centra en la VLAN 20 y en el tráfico procedente de Core Services y del laboratorio.
@@ -83,7 +83,7 @@ Los dos agentes VPN figuran en el inventario. El diagrama se centra en la VLAN 2
 
 ## Entorno de pruebas
 
-En VLAN 30 están `lab-victim-01` (VM 305, Debian 13, agente 019 activo) y Kali Linux (VM 303, `10.10.30.3`), que utilizo como estación de pruebas sin agente Wazuh. OPNsense publica RDP por `3389/TCP` hacia Kali. Las capturas de Metasploitable 2 se mantienen en la documentación como registro de una configuración anterior.
+En VLAN 30 están `lab-victim-01` (VM 305, Debian 13, agente 019 activo) y Kali Linux (VM 303, `10.10.30.3`), que utilizo como estación de pruebas sin agente Wazuh. OPNsense publica RDP por `3389/TCP` hacia Kali.
 
 ---
 
@@ -96,6 +96,8 @@ En VLAN 30 están `lab-victim-01` (VM 305, Debian 13, agente 019 activo) y Kali 
 
 *Alertas y detección de vulnerabilidades del agente 019 (`lab-victim-01`). Capturas del 28/11/2026.*
 
+Durante una prueba controlada de autenticación SSH en `lab-victim-01`, Wazuh registró fallos de inicio de sesión. La captura de Threat Hunting muestra esos eventos para el agente 019.
+
 ---
 
 ## Documentación
@@ -106,7 +108,7 @@ En VLAN 30 están `lab-victim-01` (VM 305, Debian 13, agente 019 activo) y Kali 
 | [Instalación](docs/installation.md) | Despliegue inicial de Wazuh |
 | [Despliegue de agentes](docs/despliegue-agentes.md) | Inventario actual y pasos de instalación |
 | [Red y conectividad](docs/network.md) | Reglas NAT, puertos y comprobaciones |
-| [Entorno de pruebas](docs/pentesting.md) | `lab-victim-01`, Kali y antecedentes de Metasploitable 2 |
+| [Entorno de pruebas](docs/pentesting.md) | `lab-victim-01`, Kali y pruebas de laboratorio |
 | [Dashboard](docs/dashboard.md) | Capturas y consultas de Wazuh |
 | [Resolución de problemas](docs/troubleshooting.md) | Incidencias y comprobaciones aplicadas |
 
