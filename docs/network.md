@@ -2,18 +2,18 @@
 
 ## Descripción
 
-La comunicación entre los agentes y el servidor Wazuh atraviesa OPNsense, el firewall de CoreLab. Para que los endpoints de otras redes puedan registrar y enviar eventos, se publican los puertos del manager mediante **Destination NAT**.
+Los agentes de Core Services y de otras redes envían eventos al manager `10.10.20.2` a través de OPNsense. Para registrar agentes y recibir eventos desde fuera de VLAN 20, OPNsense publica los puertos del manager mediante **Destination NAT**. El propio agente de OPNsense envía los registros del firewall al manager por la red interna.
 
 ## Objetivo
 
-Permitir que los agentes ubicados fuera de la VLAN de seguridad (`10.10.20.0/24`) alcancen el manager `10.10.20.2`, mantener el tráfico limitado a los puertos estrictamente necesarios y publicar el acceso RDP de la VM de pruebas en la VLAN de laboratorio.
+Permitir que los agentes fuera de la VLAN de Seguridad (`10.10.20.0/24`) alcancen el manager `10.10.20.2` por `1514/TCP` y `1515/TCP`, y publicar RDP hacia Kali Linux (`10.10.30.3:3389`).
 
 ## Integración en la infraestructura
 
 SecOps Lab utiliza la VLAN de seguridad de CoreLab y se apoya en OPNsense para el filtrado y la traducción de direcciones:
 
 ```text
-Agentes (WAN / otras VLAN)
+Agentes (Core Services y otras redes)
             │
             ▼
         OPNsense
@@ -87,7 +87,7 @@ La administración del firewall se realiza por HTTPS en `https://opnsense.traore
 
 ## Verificación
 
-Desde un endpoint Windows se comprobó el puerto del manager:
+Desde el endpoint Windows se comprobó el puerto del manager. La dirección del equipo se omite en la vista pública del diagrama:
 
 ```powershell
 Test-NetConnection 10.10.20.2 -Port 1514

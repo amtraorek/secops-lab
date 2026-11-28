@@ -101,9 +101,9 @@ service wazuh-agent start
 
 Comprobar el estado del agente en el dashboard (**Endpoints**) o en el propio sistema.
 
-### Metasploitable 2: arranque detenido en initramfs
+### Histórico — Metasploitable 2: arranque detenido en initramfs
 
-**Síntoma:** tras crear la VM e importar el disco, el arranque se detiene siempre en `initramfs` con el mensaje:
+**Registro histórico:** este procedimiento corresponde a la antigua configuración de Metasploitable 2. La VM 305 actual es `lab-victim-01` (Debian 13); no ejecutes estos comandos en ella. En la configuración anterior, el arranque se detenía en `initramfs` con el mensaje:
 
 ```text
 ALERT! /dev/mapper/metasploitable-root does not exist. Dropping to a shell!
@@ -179,7 +179,7 @@ Los errores de dirección del manager (`4112`, `1215`) se corrigen con los pasos
 - El agente figura como `active` en **Endpoints**.
 - El log no repite los errores `4112` ni `1215`.
 - La conectividad con `10.10.20.2:1514` devuelve `TcpTestSucceeded: True`.
-- Metasploitable 2 arranca sin errores de `initramfs` y responde en `10.10.30.5`.
+- `lab-victim-01` (VM 305, Debian 13) aparece como agente 019 activo en Wazuh.
 - xrdp escucha en `3389/TCP` y la regla NAT de OPNsense redirige a `10.10.30.3`.
 
 ## Documentación relacionada
